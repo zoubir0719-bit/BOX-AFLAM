@@ -56,7 +56,11 @@ jobs:
             exit 1
           fi
 
-          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+                    PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+
+          sed -i '/^import android.graphics.Color;$/a import android.graphics.drawable.GradientDrawable;' "$PROJECT_DIR/app/src/main/java/com/boxmovie/app/MainActivity.java"
+
+          if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
 
           if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
             echo "::error::app/build.gradle not found"
