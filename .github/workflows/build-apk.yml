@@ -7,57 +7,59 @@ on:
     branches:
       - main
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Get project files
-  uses: actions/checkout@v6
-  with:
-    ref: main
-    fetch-depth: 0
-
-
-name: Build Box Movie APK
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+permissions:
+  contents: read
 
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
-    steps:
-      - name: Get project files
-        uses: actions/checkout@v6
-        with:
-          ref: main
-          fetch-depth: 0
 
-      - name: Set up Java
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Extract project
+      - name: Install Android SDK packages
         run: |
-          mkdir project
-          unzip -q Box-Movie-Android-Project.zip -d project
-          PROJECT_DIR="$(dirname "$(find project -name settings.gradle -print -quit)")"
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "settings.gradle not found"
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          test -f "Box-Movie-Android-Project.zip"
+
+          mkdir -p project
+          unzip -q "Box-Movie-Android-Project.zip" -d project
+
+          echo "Checking project files..."
+          find project -maxdepth 4 -type f | sort | head -200
+
+          SETTINGS_FILE="$(find project -type f -name settings.gradle -print -quit)"
+
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "::error::settings.gradle not found"
             exit 1
           fi
+
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+
+          if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
+            echo "::error::app/build.gradle not found"
+            exit 1
+          fi
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
@@ -65,14 +67,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug
+      - name: Build debug APK
+        run: gradle --no-daemon -p "$PROJECT_DIR" :app:assembleDebug
+
+      - name: Verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -s "$APK" ]; then
+            echo "::error::APK was not created"
+            exit 1
+          fi
+
+          ls -lh "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Box-Movie-APK
-          path: project/**/app/build/outputs/apk/debug/*.apk
+          path: project/**/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
           
