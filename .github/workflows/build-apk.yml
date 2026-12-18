@@ -23,13 +23,13 @@ jobs:
           fetch-depth: 1
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android SDK packages
         run: |
@@ -93,4 +93,3 @@ jobs:
           name: Box-Movie-APK
           path: project/**/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
