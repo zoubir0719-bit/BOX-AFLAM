@@ -1,5 +1,5 @@
 
-name: Build Box Movie APK
+name: Build BOX AFLAM APK
 
 on:
   workflow_dispatch:
@@ -95,6 +95,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Box-Movie-APK
+          name: BOX-AFLAM-APK
           path: project/**/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
