@@ -1,4 +1,4 @@
-# Box Movie — Android project
+# Box Aflam — Android project
 
 A local, offline-first personal movie library for Android.
 
