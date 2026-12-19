@@ -46,9 +46,6 @@ jobs:
           mkdir -p project
           unzip -q "Box-Movie-Android-Project.zip" -d project
 
-          echo "Checking project files..."
-          find project -maxdepth 4 -type f | sort | head -200
-
           SETTINGS_FILE="$(find project -type f -name settings.gradle -print -quit)"
 
           if [ -z "$SETTINGS_FILE" ]; then
@@ -56,9 +53,7 @@ jobs:
             exit 1
           fi
 
-                    PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
-
-          sed -i '/^import android.graphics.Color;$/a import android.graphics.drawable.GradientDrawable;' "$PROJECT_DIR/app/src/main/java/com/boxmovie/app/MainActivity.java"
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
 
           if [ ! -f "$PROJECT_DIR/app/build.gradle" ]; then
             echo "::error::app/build.gradle not found"
@@ -66,13 +61,11 @@ jobs:
           fi
 
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          
 
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-      - name: Display actual Java source
+      - name: Display Java source
         run: |
-          echo "===== MAIN ACTIVITY SOURCE ====="
-          sed -n '1,300p' "$PROJECT_DIR/app/src/main/java/com/boxmovie/app/MainActivity.java"
+          sed -n '1,350p' "$PROJECT_DIR/app/src/main/java/com/boxmovie/app/MainActivity.java"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -82,22 +75,17 @@ jobs:
         run: gradle --no-daemon -p "$PROJECT_DIR" :app:assembleDebug
 
       - name: Verify APK
-        shell: bash
         run: |
           set -euo pipefail
-
           APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-
-          if [ ! -s "$APK" ]; then
-            echo "::error::APK was not created"
-            exit 1
-          fi
-
+          test -s "$APK"
           ls -lh "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: BOX-AFLAM-APK
-          path: project/**/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
+          
